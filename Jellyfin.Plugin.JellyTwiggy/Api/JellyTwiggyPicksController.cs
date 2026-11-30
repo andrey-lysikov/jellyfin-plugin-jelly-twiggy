@@ -50,7 +50,9 @@ public class JellyTwiggyPicksController : ControllerBase
             _collections.Name(PickCollectionKind.Best, state.Best),
             Current(state.Themed),
             Current(state.Best),
-            _catalog.Themes.Select(p => new PickInfoDto(p.Id, p.Kind.ToString(), NameOf(p.Id))).ToList(),
+            _catalog.Themes.Select(p => new PickInfoDto(p.Id, p.Kind.ToString(), NameOf(p.Id)))
+                .Concat(PickCatalog.Tops.Select(p => new PickInfoDto(p.Id, p.Kind.ToString(), NameOf(p.Id))))
+                .ToList(),
             _catalog.HasCustom,
             _catalog.HasBackup);
     }

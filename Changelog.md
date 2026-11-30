@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1.2
+
+- Category catalog: added a link to the guide on GitHub, translated into all 13 interface languages
+- Category catalog: "Download library profile" is now styled as a link
+- Fixed the empty "Best" column on the settings page: the API now returns the Top categories (top50, server favorites, director, etc.)
+
 ## 0.6.1.1
 
 - Category catalog page translated into all 13 interface languages
