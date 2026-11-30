@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1.1
+
+- Category catalog page translated into all 13 interface languages
+
 ## 0.6.1.0
 
 - Custom collection categories
