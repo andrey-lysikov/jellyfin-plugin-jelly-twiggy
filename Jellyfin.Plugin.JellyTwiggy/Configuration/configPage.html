@@ -23,13 +23,14 @@
                     #JellyTwiggyConfigPage .jtTabs { display: flex; gap: 0.5em; margin: 0 0 1.5em; border-bottom: 1px solid rgba(128, 128, 128, 0.3); }
                     #JellyTwiggyConfigPage .jtTab { margin: 0 0 -1px; padding: 0.6em 1.1em; border-radius: 0; border-bottom: 2px solid transparent; opacity: 0.7; }
                     #JellyTwiggyConfigPage .jtTab.jtTabActive { border-bottom-color: #00a4dc; opacity: 1; font-weight: 600; }
-                    #JellyTwiggyConfigPage .jtPickColumns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 2em; }
+                    #JellyTwiggyConfigPage .jtPickColumns { display: grid; grid-template-columns: minmax(0, 2fr) 1px minmax(0, 1fr); column-gap: 1.5em; }
                     #JellyTwiggyConfigPage .jtPickColumns.jtSingle { grid-template-columns: minmax(0, 1fr); }
+                    #JellyTwiggyConfigPage .jtPickDivider { background: rgba(128, 128, 128, 0.35); }
                     #JellyTwiggyConfigPage .jtPickTwo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5em; }
                     #JellyTwiggyConfigPage .jtPickColumns .checkboxContainer { margin-bottom: 0.6em; }
                     #JellyTwiggyConfigPage .jtPickSources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.5em; }
                     @media (max-width: 50em) { #JellyTwiggyConfigPage .jtPickSources { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-                    @media (max-width: 50em) { #JellyTwiggyConfigPage .jtPickColumns { grid-template-columns: minmax(0, 1fr); } }
+                    @media (max-width: 50em) { #JellyTwiggyConfigPage .jtPickColumns { grid-template-columns: minmax(0, 1fr); } #JellyTwiggyConfigPage .jtPickDivider { display: none; } }
                     @media (max-width: 30em) { #JellyTwiggyConfigPage .jtPickTwo, #JellyTwiggyConfigPage .jtPickSources { grid-template-columns: minmax(0, 1fr); } }
                     #JellyTwiggyConfigPage .jtCatalogButtons { display: flex; flex-wrap: wrap; gap: 0.6em; margin-top: 0.5em; }
                     #JellyTwiggyConfigPage .jtCatalogReport { margin-top: 0.8em; font-size: 0.9em; white-space: pre-wrap; }
@@ -197,12 +198,11 @@
                         .map((pick) => checkbox('data-pick="' + escapeHtml(pick.Id) + '"', !disabled.includes(pick.Id), pick.Name))
                         .join('');
                     const franchises = checkbox('data-franchises', franchiseIds(picks).some((id) => !disabled.includes(id)), t('cfgFranchises', 'Favourite franchises'));
-                    const column = (title, content) => '<div><p><b>' + escapeHtml(title) + '</b></p>' + content + '</div>';
                     const topList = list('Top');
-                    // No Top categories in the catalog: skip the empty right column.
+                    // Columns without titles, separated by a vertical line; no Top categories: single column.
                     page.querySelector('#jtPickList').innerHTML = '<div class="jtPickColumns' + (topList ? '' : ' jtSingle') + '">'
-                        + column(picks.ThemedCollection, '<div class="jtPickTwo">' + list('Holiday') + franchises + '</div>')
-                        + (topList ? column(picks.BestCollection, topList) : '')
+                        + '<div><div class="jtPickTwo">' + list('Holiday') + franchises + '</div></div>'
+                        + (topList ? '<div class="jtPickDivider"></div><div>' + topList + '</div>' : '')
                         + '</div>';
 
                     page.querySelector('#jtCatalogRollback').hidden = !picks.HasCatalogBackup;

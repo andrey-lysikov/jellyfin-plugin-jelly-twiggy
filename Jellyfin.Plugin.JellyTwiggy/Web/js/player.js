@@ -82,6 +82,20 @@
             // An outro that runs to the end: jump to the end so the next episode starts.
             video.currentTime = Number.isFinite(video.duration) ? Math.min(end, video.duration - 0.1) : end;
             JT.toast(JT.t(segment.Type === 'Intro' ? 'introSkipped' : 'outroSkipped'));
+            // Skipping the outro means the episode is finished: mark it played so the watched threshold
+            // is reached even when the outro runs before the server's automatic mark-played position.
+            if (segment.Type === 'Outro' && currentItemId) {
+                markPlayed(currentItemId);
+            }
+        }
+    }
+
+    async function markPlayed(itemId) {
+        try {
+            const userId = window.ApiClient.getCurrentUserId();
+            await JT.post(`Users/${userId}/PlayedItems/${itemId}`);
+        } catch (e) {
+            console.error('[JellyTwiggy] mark played', e);
         }
     }
 

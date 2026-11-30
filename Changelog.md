@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1.3
+
+- Settings page: category columns no longer have titles, separated by a vertical line
+- Auto-skip: skipping the outro now marks the episode as fully played, even when the credits start before the server's watched threshold
+
 ## 0.6.1.2
 
 - Category catalog: added a link to the guide on GitHub, translated into all 13 interface languages
