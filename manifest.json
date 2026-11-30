@@ -1,0 +1,12 @@
+[
+  {
+    "guid": "71c422cd-3468-4d47-aad3-19d3d0c5be48",
+    "name": "Jelly Twiggy",
+    "description": "Poster badges, playback options, active streams, a customizable dashboard and watch history.",
+    "overview": "Jelly Twiggy extends the Jellyfin web client with poster badges, playback options, active streams, a customizable dashboard and watch history.",
+    "owner": "andrey-lysikov",
+    "category": "General",
+    "url": "https://github.com/andrey-lysikov/jellyfin-plugin-jelly-twiggy",
+    "versions": []
+  }
+]
