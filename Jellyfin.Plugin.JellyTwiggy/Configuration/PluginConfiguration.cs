@@ -35,6 +35,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the libraries whose films may appear in the collections.</summary>
     public Guid[] PickSourceLibraries { get; set; } = [];
 
+    /// <summary>Gets or sets a value indicating whether sessions with no playback progress are stopped automatically.</summary>
+    public bool EnableInactiveSessionCleanup { get; set; } = true;
+
+    /// <summary>Gets or sets how many minutes a session may remain at the same playback position (1–1440).</summary>
+    public int InactiveSessionTimeoutMinutes { get; set; } = 120;
+
     /// <summary>Gets or sets the ids of themes and tops that are never picked.</summary>
     public string[] DisabledPicks { get; set; } = [];
 }

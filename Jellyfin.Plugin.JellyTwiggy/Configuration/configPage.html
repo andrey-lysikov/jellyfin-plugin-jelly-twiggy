@@ -81,6 +81,17 @@
                                 <span data-jt-i18n="cfgDashboard">Dashboard customization, devices and statistics blocks</span>
                             </label>
                         </div>
+                        <div class="checkboxContainer">
+                            <label>
+                                <input is="emby-checkbox" type="checkbox" id="EnableInactiveSessionCleanup" />
+                                <span data-jt-i18n="cfgInactiveSessions">Stop sessions with no playback progress automatically</span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <input is="emby-input" type="number" id="InactiveSessionTimeoutMinutes" min="1" max="1440" step="1" required />
+                            <label class="inputLabel" for="InactiveSessionTimeoutMinutes" data-jt-i18n="cfgInactiveSessionTimeout">Stop after inactivity (minutes)</label>
+                            <div class="fieldDescription" data-jt-i18n="cfgInactiveSessionHint">Applies to paused and frozen playback. The stop is processed on the server and its transcoding jobs are terminated. From 1 minute to 24 hours; default is 120 minutes.</div>
+                        </div>
                     </div>
 
                     <div class="verticalSection">
@@ -151,12 +162,16 @@
         <script type="text/javascript">
             (function () {
                 const pluginId = '71c422cd-3468-4d47-aad3-19d3d0c5be48';
-                const flags = ['EnablePosterBadges', 'EnableActiveStreams', 'AnimateActiveStreams', 'EnableWatchedBy', 'EnableDashboard', 'TweakItemPage', 'TweakPlayer', 'StyleCards', 'EnablePicks'];
+                const flags = ['EnablePosterBadges', 'EnableActiveStreams', 'AnimateActiveStreams', 'EnableWatchedBy', 'EnableDashboard', 'EnableInactiveSessionCleanup', 'TweakItemPage', 'TweakPlayer', 'StyleCards', 'EnablePicks'];
                 const page = document.querySelector('#JellyTwiggyConfigPage');
+                const inactiveTimeout = page.querySelector('#InactiveSessionTimeoutMinutes');
+                const syncInactiveTimeout = () => { inactiveTimeout.disabled = !page.querySelector('#EnableInactiveSessionCleanup').checked; };
                 const t = (key, fallback) => (window.JellyTwiggy && window.JellyTwiggy.t ? window.JellyTwiggy.t(key) : fallback);
                 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
                 const normalize = (id) => String(id || '').replace(/-/g, '').toLowerCase();
                 let picksConfig = null;
+
+                page.querySelector('#EnableInactiveSessionCleanup').addEventListener('change', syncInactiveTimeout);
 
                 // Catalog UI strings, registered into the shared dictionaries; missing ones fall back to English.
                 if (window.JellyTwiggy && window.JellyTwiggy.addStrings) {
@@ -332,6 +347,8 @@
                             flags.forEach(function (flag) {
                                 page.querySelector('#' + flag).checked = config[flag];
                             });
+                            inactiveTimeout.value = config.InactiveSessionTimeoutMinutes || 120;
+                            syncInactiveTimeout();
                         });
                         Dashboard.hideLoadingMsg();
                     }, function () {
@@ -354,6 +371,7 @@
                             config[flag] = page.querySelector('#' + flag).checked;
                         });
                         config.PickSourceLibraries = Array.from(page.querySelectorAll('[data-library]:checked')).map((input) => input.dataset.library);
+                        config.InactiveSessionTimeoutMinutes = Math.max(1, Math.min(1440, Number(inactiveTimeout.value) || 120));
                         if (picksConfig) {
                             config.DisabledPicks = Array.from(page.querySelectorAll('[data-pick]')).filter((input) => !input.checked).map((input) => input.dataset.pick);
                             if (!page.querySelector('[data-franchises]').checked) {

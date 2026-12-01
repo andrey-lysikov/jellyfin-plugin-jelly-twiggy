@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using Jellyfin.Plugin.JellyTwiggy.Handoff;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Session;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.JellyTwiggy.Media;
 
@@ -93,19 +95,33 @@ public class NowPlayingDto
 public sealed class SessionsService : IDisposable
 {
     private readonly ISessionManager _sessionManager;
+    private readonly ITranscodeManager _transcodeManager;
+    private readonly ILogger<SessionsService> _logger;
+    private readonly SemaphoreSlim _stopLock = new(1, 1);
 
     // When each session started (or resumed) its current item: playing cards keep their place by it.
     private readonly ConcurrentDictionary<string, (Guid ItemId, DateTime StartedUtc, bool Paused)> _started = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, PlaybackInactivity> _inactivity = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _playSessions = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="SessionsService"/> class.</summary>
-    public SessionsService(ISessionManager sessionManager)
+    public SessionsService(ISessionManager sessionManager, ITranscodeManager transcodeManager, ILogger<SessionsService> logger)
     {
         _sessionManager = sessionManager;
+        _transcodeManager = transcodeManager;
+        _logger = logger;
         _sessionManager.PlaybackStart += OnPlaybackStart;
     }
 
     /// <inheritdoc />
-    public void Dispose() => _sessionManager.PlaybackStart -= OnPlaybackStart;
+    public void Dispose()
+    {
+        _sessionManager.PlaybackStart -= OnPlaybackStart;
+        _sessionManager.PlaybackProgress -= OnPlaybackProgress;
+    }
+
+    /// <summary>Starts listening for playback reports that carry the play-session id.</summary>
+    public void StartCleanupTracking() => _sessionManager.PlaybackProgress += OnPlaybackProgress;
 
     /// <summary>Gets sessions: all of them for an admin, only the viewer's own otherwise.</summary>
     public List<SessionDto> GetSessions(Guid viewerId, string? viewerDeviceId, bool handoff, bool isAdmin, bool playingOnly, TimeSpan activeWithin)
@@ -131,12 +147,12 @@ public sealed class SessionsService : IDisposable
     }
 
     /// <summary>Stops what a session plays: an admin may stop any session, other users only their own.</summary>
-    /// <returns>True when the stop was sent; false when the session is gone, idle, not remote-controllable or not the viewer's to stop.</returns>
+    /// <returns>True when the stop was processed; false when the session is gone, idle or not the viewer's to stop.</returns>
     public async Task<bool> StopSession(Guid viewerId, string? viewerDeviceId, bool isAdmin, string sessionId, CancellationToken cancellationToken)
     {
         var sessions = _sessionManager.Sessions.ToList();
         var target = sessions.FirstOrDefault(s => string.Equals(s.Id, sessionId, StringComparison.Ordinal));
-        if (target is null || target.NowPlayingItem is null || !target.SupportsRemoteControl || (!isAdmin && target.UserId != viewerId))
+        if (target is null || target.NowPlayingItem is null || (!isAdmin && target.UserId != viewerId))
         {
             return false;
         }
@@ -145,9 +161,131 @@ public sealed class SessionsService : IDisposable
         var own = sessions
             .Where(s => s.UserId == viewerId && string.Equals(s.DeviceId, viewerDeviceId, StringComparison.Ordinal))
             .MaxBy(s => s.LastActivityDate);
-        await _sessionManager.SendPlaystateCommand(own?.Id ?? target.Id, target.Id, new PlaystateRequest { Command = PlaystateCommand.Stop }, cancellationToken).ConfigureAwait(false);
+        if (target.SupportsRemoteControl)
+        {
+            await _sessionManager.SendPlaystateCommand(own?.Id ?? target.Id, target.Id, new PlaystateRequest { Command = PlaystateCommand.Stop }, cancellationToken).ConfigureAwait(false);
+        }
+
+        // A frozen client may never acknowledge the WebSocket command. Stop its server-side playback too.
+        await _stopLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (target.NowPlayingItem is not null)
+            {
+                await ForceStop(target, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _stopLock.Release();
+        }
+
         return true;
     }
+
+    /// <summary>Stops sessions whose playback position has not changed for the configured time, including paused playback.</summary>
+    public async Task CleanupInactiveSessions(Configuration.PluginConfiguration? configuration, CancellationToken cancellationToken)
+    {
+        if (StaleSessions.ConfiguredTimeout(configuration) is not { } timeout)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var sessions = _sessionManager.Sessions.ToList();
+        foreach (var session in sessions)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (session.NowPlayingItem is not { } item)
+            {
+                _inactivity.TryRemove(session.Id, out _);
+                continue;
+            }
+
+            var state = session.PlayState;
+            var inactive = _inactivity.AddOrUpdate(
+                session.Id,
+                new PlaybackInactivity(item.Id, state?.PositionTicks ?? 0, now),
+                (_, previous) => previous.ItemId == item.Id && previous.PositionTicks == (state?.PositionTicks ?? 0)
+                    ? previous
+                    : new PlaybackInactivity(item.Id, state?.PositionTicks ?? 0, now));
+            if (!StaleSessions.IsExpired(inactive.SinceUtc, now, timeout))
+            {
+                continue;
+            }
+
+            _logger.LogInformation("Jelly Twiggy: stopping session {SessionId}: playback position has not changed for {Minutes} minutes", session.Id, timeout.TotalMinutes);
+            await _stopLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                // A manual stop may have finished this session while the sweep was waiting.
+                if (session.NowPlayingItem is not null)
+                {
+                    await ForceStop(session, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _stopLock.Release();
+            }
+        }
+
+        var playing = sessions.Where(s => s.NowPlayingItem is not null).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in _inactivity.Keys.Where(id => !playing.Contains(id)))
+        {
+            _inactivity.TryRemove(id, out _);
+        }
+    }
+
+    private async Task ForceStop(SessionInfo session, CancellationToken cancellationToken)
+    {
+        var item = session.NowPlayingItem;
+        var playState = session.PlayState;
+        _playSessions.TryGetValue(session.Id, out var playSessionId);
+        _inactivity.TryRemove(session.Id, out _);
+        _started.TryRemove(session.Id, out _);
+        _playSessions.TryRemove(session.Id, out _);
+        try
+        {
+            if (item is not null)
+            {
+                // The same server path as a client's stop report: save resume state,
+                // clear NowPlaying and notify the history tracker and other listeners.
+                await _sessionManager.OnPlaybackStopped(new PlaybackStopInfo
+                {
+                    SessionId = session.Id,
+                    ItemId = item.Id,
+                    PositionTicks = playState?.PositionTicks ?? 0,
+                    MediaSourceId = playState?.MediaSourceId,
+                    LiveStreamId = playState?.LiveStreamId,
+                    PlaySessionId = playSessionId,
+                    Failed = false
+                }).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Jelly Twiggy: failed to finish server-side playback for session {SessionId}", session.Id);
+        }
+
+        try
+        {
+            // Stop every transcode for this device, not only the last reported one: a hung client
+            // can leave an older HLS job behind after switching items.
+            if (!string.IsNullOrEmpty(session.DeviceId))
+            {
+                await _transcodeManager.KillTranscodingJobs(session.DeviceId, null, _ => true).ConfigureAwait(false);
+            }
+
+            _sessionManager.ClearTranscodingInfo(session.DeviceId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Jelly Twiggy: failed to kill transcoding for session {SessionId}", session.Id);
+        }
+    }
+
+    private sealed record PlaybackInactivity(Guid ItemId, long PositionTicks, DateTime SinceUtc);
 
     // Sessions playing since before the plugin loaded count from the first time they are seen.
     private DateTime StartedAt(string sessionId, Guid itemId, bool paused, DateTime now)
@@ -173,6 +311,26 @@ public sealed class SessionsService : IDisposable
         if (e.Session?.Id is { } id && e.Item is { } item)
         {
             _started[id] = (item.Id, DateTime.UtcNow, false);
+        }
+    }
+
+    private void OnPlaybackProgress(object? sender, PlaybackProgressEventArgs e)
+    {
+        if (e.Session?.Id is not { } id)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(e.PlaySessionId))
+        {
+            _playSessions[id] = e.PlaySessionId;
+        }
+
+        // Jellyfin's automatic progress advances the position even when the client is frozen.
+        // Only a real client report proves that playback is alive.
+        if (!e.IsAutomated)
+        {
+            _inactivity.TryRemove(id, out _);
         }
     }
 

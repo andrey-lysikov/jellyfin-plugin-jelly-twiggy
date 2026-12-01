@@ -35,6 +35,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Dashboard.LibraryCountsService>();
         serviceCollection.Configure<MvcOptions>(options => options.Filters.Add<ResumeFilter>());
         serviceCollection.AddHostedService<PlaybackTracker>();
+        serviceCollection.AddHostedService<StaleSessions>();
         serviceCollection.AddHostedService<FileTransformationRegistrar>();
         serviceCollection.AddHostedService<PicksStartup>();
     }

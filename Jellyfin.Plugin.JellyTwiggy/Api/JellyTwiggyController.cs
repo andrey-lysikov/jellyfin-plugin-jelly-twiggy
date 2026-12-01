@@ -9,6 +9,7 @@ using Jellyfin.Plugin.JellyTwiggy.Storage;
 using Jellyfin.Plugin.JellyTwiggy.WebInjection;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Session;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -50,6 +51,7 @@ public class JellyTwiggyController : ControllerBase
     private readonly MediaBadgeService _badges;
     private readonly WatchersService _watchers;
     private readonly SessionsService _sessions;
+    private readonly ISessionManager _sessionManager;
     private readonly StatisticsService _statistics;
     private readonly IUserManager _userManager;
     private readonly PickStore _pickStore;
@@ -61,6 +63,7 @@ public class JellyTwiggyController : ControllerBase
         MediaBadgeService badges,
         WatchersService watchers,
         SessionsService sessions,
+        ISessionManager sessionManager,
         StatisticsService statistics,
         IUserManager userManager,
         PickStore pickStore,
@@ -70,6 +73,7 @@ public class JellyTwiggyController : ControllerBase
         _badges = badges;
         _watchers = watchers;
         _sessions = sessions;
+        _sessionManager = sessionManager;
         _statistics = statistics;
         _userManager = userManager;
         _pickStore = pickStore;
@@ -331,9 +335,22 @@ public class JellyTwiggyController : ControllerBase
             return Unauthorized();
         }
 
-        // A session that isn't the viewer's looks the same as one that's gone.
-        var stopped = await _sessions.StopSession(userId.Value, User.FindFirstValue(DeviceIdClaim), IsAdmin, sessionId, cancellationToken).ConfigureAwait(false);
-        return stopped ? NoContent() : NotFound();
+        try {
+            // Find the target on the server again: the card can outlive a stale session entry.
+            var target = _sessionManager.Sessions.FirstOrDefault(s => string.Equals(s.Id, sessionId, StringComparison.Ordinal));
+            if (target is null || target.NowPlayingItem is null)
+            {
+                return NoContent();
+            }
+
+            var stopped = await _sessions.StopSession(userId.Value, User.FindFirstValue(DeviceIdClaim), IsAdmin, sessionId, cancellationToken).ConfigureAwait(false);
+            return stopped ? NoContent() : NotFound();
+        }
+        catch (MediaBrowser.Common.Extensions.ResourceNotFoundException)
+        {
+            // The session ended while the stop request was in flight: the desired state is reached.
+            return NoContent();
+        }
     }
 
     /// <summary>Gets playback statistics.</summary>

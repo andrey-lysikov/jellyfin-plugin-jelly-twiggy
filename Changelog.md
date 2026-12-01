@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2.1
+
+- The stop button now finishes playback on the server and terminates transcoding even when the client is frozen
+- Automatically stop sessions with no playback progress; admins can disable this or set a timeout from 1 minute to 24 hours
+- A stop request for an already finished session no longer returns a spurious 404
+
 ## 0.6.2.0
 
 - Settings page: category columns no longer have titles, separated by a vertical line
