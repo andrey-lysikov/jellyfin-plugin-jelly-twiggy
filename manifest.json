@@ -9,6 +9,14 @@
     "url": "https://github.com/andrey-lysikov/jellyfin-plugin-jelly-twiggy",
     "versions": [
       {
+        "version": "0.6.2.1",
+        "changelog": "- The stop button now finishes playback on the server and terminates transcoding even when the client is frozen\n- Automatically stop sessions with no playback progress; admins can disable this or set a timeout from 1 minute to 24 hours\n- A stop request for an already finished session no longer returns a spurious 404",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/andrey-lysikov/jellyfin-plugin-jelly-twiggy/releases/download/v0.6.2.1/jelly-twiggy_0.6.2.1.zip",
+        "checksum": "46dab65a79a4f8fb088ce312c2f1d832",
+        "timestamp": "2026-12-01T14:42:40Z"
+      },
+      {
         "version": "0.6.2.0",
         "changelog": "- Settings page: category columns no longer have titles, separated by a vertical line\n- Auto-skip: skipping the outro now marks the episode as fully played, even when the credits start before the server's watched threshold",
         "targetAbi": "12.0.0.0",
