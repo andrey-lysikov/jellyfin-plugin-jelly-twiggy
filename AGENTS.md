@@ -87,3 +87,7 @@ These came from debugging real user reports; they are easy to get wrong:
   add all languages when adding a string.
 - Commits: short imperative summaries (see `git log`); releases are tagged
   `v<version>` with a matching `Changelog.md` entry.
+- **Releases:** bump the version in `.csproj`, add a `Changelog.md` entry,
+  commit both, create an annotated tag `v<version>`, and push **only the tag**
+  (`git push origin v<version>`) — the tag pulls the commit along, no separate
+  `main` push is needed.
