@@ -1,5 +1,6 @@
 using MediaBrowser.Controller.Collections;
 using MediaBrowser.Controller.Configuration;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
@@ -87,10 +88,13 @@ public class PickCollections
         }
 
         var wanted = itemIds.ToHashSet();
-        var current = collection.LinkedChildren
-            .Select(child => child.ItemId)
-            .OfType<Guid>()
-            .ToHashSet();
+        // Read the members the way CollectionManager does: LinkedChildren may skip broken entries with an empty ItemId,
+        // while RemoveFromCollectionAsync resolves every id in the collection and throws on an empty one.
+        var current = _libraryManager.GetItemList(new InternalItemsQuery
+        {
+            ParentId = collection.Id,
+            Recursive = true
+        }).Select(item => item.Id).ToHashSet();
         var removed = current.Where(id => !wanted.Contains(id)).ToList();
         var added = itemIds.Where(id => !current.Contains(id)).ToList();
         if (removed.Count > 0)
