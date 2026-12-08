@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2.2
+
+- Fixed the «Coming soon!» / «Best» collection update failing with "Guid can't be empty" when the collection contained a broken entry, so the picks update again
+
 ## 0.6.2.1
 
 - The stop button now finishes playback on the server and terminates transcoding even when the client is frozen
