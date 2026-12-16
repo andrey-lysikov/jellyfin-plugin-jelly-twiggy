@@ -653,9 +653,10 @@
                 grid.appendChild(item);
             }
 
-            const [label, value] = item.querySelectorAll('.MuiTypography-root');
+            const [label, value, caption] = item.querySelectorAll('.MuiTypography-root');
             label.textContent = name;
             value.textContent = total.toLocaleString(JT.language());
+            caption?.remove();
             item.querySelector('.jt-pick-line').textContent = line;
         }
     }
