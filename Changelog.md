@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2.3
+
+- Dashboard: pick collection cards no longer repeat their name twice
+
 ## 0.6.2.2
 
 - Fixed the «Coming soon!» / «Best» collection update failing with "Guid can't be empty" when the collection contained a broken entry, so the picks update again
