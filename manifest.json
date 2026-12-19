@@ -9,6 +9,14 @@
     "url": "https://github.com/andrey-lysikov/jellyfin-plugin-jelly-twiggy",
     "versions": [
       {
+        "version": "0.6.2.4",
+        "changelog": "- Dashboard: pick collection cards no longer repeat their name twice",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/andrey-lysikov/jellyfin-plugin-jelly-twiggy/releases/download/v0.6.2.4/jelly-twiggy_0.6.2.4.zip",
+        "checksum": "a3cdacaa4450b35efa97c29a2c602e24",
+        "timestamp": "2026-12-19T07:48:58Z"
+      },
+      {
         "version": "0.6.2.3",
         "changelog": "- Dashboard: pick collection cards no longer repeat their name twice",
         "targetAbi": "12.0.0.0",
