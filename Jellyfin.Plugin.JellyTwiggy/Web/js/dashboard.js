@@ -639,7 +639,6 @@
 
         for (const [key, name, groups, icon] of cards) {
             const total = groups.reduce((sum, group) => sum + group.Count, 0);
-            const line = groups.length ? groups.map((group) => group.Name).join(' · ') : JT.t('pickNothing');
             let item = grid.querySelector(`:scope > .jt-pick-item[data-jt-pick="${key}"]`);
             if (!item) {
                 item = template.cloneNode(true);
@@ -649,7 +648,6 @@
                 item.querySelector('svg')?.replaceWith(JT.icon(icon, 'jt-pick-icon'));
                 const card = item.querySelector('.MuiCard-root');
                 card.classList.add('jt-res-card');
-                card.appendChild(JT.el('div', { className: 'jt-pick-line' }));
                 grid.appendChild(item);
             }
 
@@ -657,7 +655,7 @@
             label.textContent = name;
             value.textContent = total.toLocaleString(JT.language());
             caption?.remove();
-            item.querySelector('.jt-pick-line').textContent = line;
+            // The template's bottom caption is removed; no extra pick line needed.
         }
     }
 
