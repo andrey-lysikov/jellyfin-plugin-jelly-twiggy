@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3.4
+
+- Web home: keep visible artwork on an independent copy of the image element so Safari's lazy loader cannot unload it after the cards are moved
+- Web home: handle detail clicks whose Safari event target is a text node
+
 ## 0.6.3.3
 
 - Fixed the undefined `JT` reference in the client translations that produced a startup console error

@@ -151,7 +151,8 @@
             || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
             return;
         }
-        const action = event.target.closest('.itemAction, a[href]');
+        const target = event.target.nodeType === Node.ELEMENT_NODE ? event.target : event.target.parentElement;
+        const action = target?.closest('.itemAction, a[href]');
         if (!action || (action.dataset.action && action.dataset.action !== 'link')) {
             return;
         }
@@ -181,21 +182,36 @@
         card.classList.remove(CARD_CLASS);
         card.removeAttribute('data-jt-home-source');
         card.removeEventListener('click', openCard, true);
+        card.querySelectorAll('.jt-home-image').forEach((image) => image.remove());
+        card.querySelectorAll('.jt-home-image-source').forEach((image) => {
+            image.classList.remove('jt-home-image-source');
+            image.style.display = '';
+            image.removeAttribute('aria-hidden');
+            image.removeAttribute('tabindex');
+        });
     }
 
     function loadImage(element) {
-        const url = element.getAttribute('data-src');
-        if (!url) {
-            return;
+        const image = element.cloneNode(true);
+        const url = image.getAttribute('data-src');
+        image.classList.remove('lazy', 'lazy-hidden', 'lazy-image-fadein', 'lazy-image-fadein-fast', 'blurhashed', 'non-blurhashable');
+        image.classList.add('jt-home-image');
+        image.removeAttribute('data-blurhash');
+        if (url) {
+            if (image.tagName === 'IMG') {
+                image.src = url;
+            } else {
+                image.style.backgroundImage = `url(${JSON.stringify(url)})`;
+            }
+            image.removeAttribute('data-src');
         }
-        if (element.tagName === 'IMG') {
-            element.src = url;
-        } else {
-            element.style.backgroundImage = `url(${JSON.stringify(url)})`;
-        }
-        element.removeAttribute('data-src');
-        element.classList.remove('lazy-hidden');
-        element.classList.add('lazy-image-fadein');
+
+        // Keep the observed original hidden: native lazy loading and blurhash can finish without touching the copy.
+        element.classList.add('jt-home-image-source');
+        element.style.display = 'none';
+        element.setAttribute('aria-hidden', 'true');
+        element.tabIndex = -1;
+        element.insertAdjacentElement('afterend', image);
         const canvas = element.previousSibling;
         if (canvas?.tagName === 'CANVAS') {
             canvas.classList.add('lazy-hidden');
@@ -203,9 +219,9 @@
         element.parentElement?.querySelector('.cardPadder')?.classList.add('lazy-hidden-children');
     }
 
-    // Moved cards get their artwork and links directly, independently of the hidden source rows.
+    // Moved cards get independent artwork, so a late intersection event cannot unload the visible image.
     function prepareCards(container) {
-        container.querySelectorAll('.lazy[data-src]').forEach(loadImage);
+        container.querySelectorAll('.cardImageContainer.lazy:not(.jt-home-image-source)').forEach(loadImage);
     }
 
     function restoreContainer(container) {
