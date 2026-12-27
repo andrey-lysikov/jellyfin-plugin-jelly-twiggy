@@ -7,28 +7,39 @@ public class TransformationPayload
     public string? Contents { get; set; }
 }
 
-/// <summary>Adds the Jelly Twiggy client script to jellyfin-web's index.html.</summary>
+/// <summary>Adds the Jelly Twiggy client scripts to jellyfin-web's index.html.</summary>
 public static class IndexHtmlTransformer
 {
     private const string ScriptMarker = "plugin=\"JellyTwiggy\"";
+    private const string CombinedMarker = "plugin=\"JellyTwiggyCombinedWatching\"";
 
-    /// <summary>File Transformation callback: returns index.html with the client script tag added before &lt;/body&gt;.</summary>
+    /// <summary>File Transformation callback: adds the early API interceptor and the regular client entry point.</summary>
     public static string Transform(TransformationPayload payload)
     {
         var html = payload.Contents ?? string.Empty;
-        if (html.Contains(ScriptMarker, StringComparison.Ordinal))
+        if (!html.Contains(CombinedMarker, StringComparison.Ordinal))
         {
-            return html;
+            var head = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
+            var headEnd = head >= 0 ? html.IndexOf('>', head) : -1;
+            if (headEnd >= 0)
+            {
+                // Parser-blocking on purpose: jellyfin-web must see the patched fetch from its first API call.
+                var tag = $"<script {CombinedMarker} src=\"../JellyTwiggy/client/js/combined-watching.js?v={Plugin.ClientCacheKey}\"></script>\n";
+                html = html.Insert(headEnd + 1, tag);
+            }
         }
 
-        var bodyClose = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-        if (bodyClose < 0)
+        if (!html.Contains(ScriptMarker, StringComparison.Ordinal))
         {
-            return html;
+            var bodyClose = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+            if (bodyClose >= 0)
+            {
+                // Relative to /web/index.html, so it also works when Jellyfin runs under a base URL.
+                var tag = $"<script {ScriptMarker} src=\"../JellyTwiggy/client/js/jelly-twiggy.js?v={Plugin.ClientCacheKey}\" defer></script>\n";
+                html = html.Insert(bodyClose, tag);
+            }
         }
 
-        // Relative to /web/index.html, so it also works when Jellyfin runs under a base URL.
-        var tag = $"<script {ScriptMarker} src=\"../JellyTwiggy/client/js/jelly-twiggy.js?v={Plugin.ClientCacheKey}\" defer></script>\n";
-        return html.Insert(bodyClose, tag);
+        return html;
     }
 }

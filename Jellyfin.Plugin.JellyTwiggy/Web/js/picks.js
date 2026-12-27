@@ -19,9 +19,16 @@
     }
 
     function nextUp(container) {
-        return container.querySelector(':scope > [data-jt-home-merged]')
-            || Array.from(container.querySelectorAll(':scope > .verticalSection')).find((section) =>
-                section.querySelector('a[href*="#/nextup"], a[href*="/nextup"], a[href*="type=nextup"]')) || null;
+        const nextUp = Array.from(container.querySelectorAll(':scope > .verticalSection')).find((section) =>
+            section.querySelector('a[href*="#/nextup"], a[href*="/nextup"], a[href*="type=nextup"]')) || null;
+        if (nextUp && JT.settings?.MergeNextUpIntoResume) {
+            const resume = Array.from(container.querySelectorAll(':scope > .verticalSection')).find((section) =>
+                section !== nextUp && section.querySelector('.itemsContainer[data-monitor="videoplayback,markplayed"]'));
+            if (resume) {
+                return resume;
+            }
+        }
+        return nextUp;
     }
 
     function detailsUrl(id, serverId = window.ApiClient.serverId()) {

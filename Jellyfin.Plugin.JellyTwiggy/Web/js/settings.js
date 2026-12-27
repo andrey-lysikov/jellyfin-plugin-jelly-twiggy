@@ -127,7 +127,7 @@
                 const syncTurnedOn = updated.SyncJellyfinSettings && !settings.SyncJellyfinSettings;
                 JT.settings = updated;
                 JT.applyClasses();
-                JT.refreshHome?.();
+                window.JellyTwiggyCombinedWatching?.clear();
                 JT.refreshPicks?.();
                 if (syncTurnedOn) {
                     JT.syncSettingsNow?.();

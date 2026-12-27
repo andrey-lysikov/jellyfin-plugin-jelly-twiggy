@@ -12,17 +12,6 @@
     --jt-radius: 8px;
 }
 
-/* ---- Home: combined Continue Watching / Next Up ------------------------------------------ */
-
-.verticalSection.jt-home-nextup-source,
-.jt-home-native-items {
-    display: none !important;
-}
-
-.jt-home-card .blurhash-canvas {
-    display: none !important;
-}
-
 /* ---- Poster badges ---------------------------------------------------------------------- */
 /* Look follows Jellyfin-Enhanced quality tags: bright fill, light rim, drop shadow, small caps. */
 

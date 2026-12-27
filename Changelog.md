@@ -1,27 +1,10 @@
 # Changelog
 
-## 0.6.3.4
+## 0.6.3.5
 
-- Web home: keep visible artwork on an independent copy of the image element so Safari's lazy loader cannot unload it after the cards are moved
-- Web home: handle detail clicks whose Safari event target is a text node
-
-## 0.6.3.3
-
-- Fixed the undefined `JT` reference in the client translations that produced a startup console error
-- Web home: keep late-rendered blurhash placeholders from covering the actual artwork of moved cards
-
-## 0.6.3.2
-
-- Web home: assign moved card artwork directly and handle detail links before the source scroller can intercept clicks
-
-## 0.6.3.1
-
-- Web home: load card artwork after merging Continue Watching and Next Up, fixing blank images in the combined row
-
-## 0.6.3.0
-
-- Web home: per-user option to combine Continue Watching and Next Up into one row when both are enabled, with resumable items first and no duplicate series
+- Web home: native Continue Watching and Next Up combination through a server-side DTO query, preserving Jellyfin artwork, playback buttons, menus and Safari compatibility
 - Active streams: posters keep their 2:3 proportions instead of stretching with the session card text
+- Fixed the undefined `JT` reference in the client translations
 
 ## 0.6.2.4
 
