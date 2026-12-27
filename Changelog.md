@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3.3
+
+- Fixed the undefined `JT` reference in the client translations that produced a startup console error
+- Web home: keep late-rendered blurhash placeholders from covering the actual artwork of moved cards
+
 ## 0.6.3.2
 
 - Web home: assign moved card artwork directly and handle detail links before the source scroller can intercept clicks

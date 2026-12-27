@@ -197,7 +197,7 @@
         element.classList.remove('lazy-hidden');
         element.classList.add('lazy-image-fadein');
         const canvas = element.previousSibling;
-        if (element.classList.contains('blurhashed') && canvas?.tagName === 'CANVAS') {
+        if (canvas?.tagName === 'CANVAS') {
             canvas.classList.add('lazy-hidden');
         }
         element.parentElement?.querySelector('.cardPadder')?.classList.add('lazy-hidden-children');
