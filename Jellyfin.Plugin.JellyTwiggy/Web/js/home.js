@@ -146,48 +146,65 @@
         return combined;
     }
 
+    function openCard(event) {
+        if (event.defaultPrevented || event.button !== 0
+            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return;
+        }
+        const action = event.target.closest('.itemAction, a[href]');
+        if (!action || (action.dataset.action && action.dataset.action !== 'link')) {
+            return;
+        }
+        const href = action.getAttribute('href')
+            || event.currentTarget.querySelector('.cardImageContainer[href]')?.getAttribute('href');
+        if (!href?.includes('/details')) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (href.startsWith('#')) {
+            window.location.hash = href;
+        } else {
+            window.location.href = href;
+        }
+    }
+
     function mark(card, source) {
         card.classList.add(CARD_CLASS);
         card.dataset.jtHomeSource = source;
+        card.addEventListener('click', openCard, true);
         return card;
     }
 
+    function unmark(card) {
+        card.classList.remove(CARD_CLASS);
+        card.removeAttribute('data-jt-home-source');
+        card.removeEventListener('click', openCard, true);
+    }
+
     function loadImage(element) {
-        if (element.dataset.jtHomeImageLoading) {
-            return;
-        }
         const url = element.getAttribute('data-src');
         if (!url) {
             return;
         }
-
-        element.dataset.jtHomeImageLoading = 'true';
-        const image = new Image();
-        image.addEventListener('load', () => {
-            if (!element.isConnected) {
-                return;
-            }
-            if (element.tagName === 'IMG') {
-                element.src = url;
-            } else {
-                element.style.backgroundImage = `url(${JSON.stringify(url)})`;
-            }
-            element.removeAttribute('data-src');
-            element.classList.remove('lazy-hidden');
-            element.classList.add('lazy-image-fadein');
-            const canvas = element.previousSibling;
-            if (element.classList.contains('blurhashed') && canvas?.tagName === 'CANVAS') {
-                canvas.classList.add('lazy-hidden');
-            }
-            element.parentElement?.querySelector('.cardPadder')?.classList.add('lazy-hidden-children');
-            delete element.dataset.jtHomeImageLoading;
-        }, { once: true });
-        image.addEventListener('error', () => delete element.dataset.jtHomeImageLoading, { once: true });
-        image.src = url;
+        if (element.tagName === 'IMG') {
+            element.src = url;
+        } else {
+            element.style.backgroundImage = `url(${JSON.stringify(url)})`;
+        }
+        element.removeAttribute('data-src');
+        element.classList.remove('lazy-hidden');
+        element.classList.add('lazy-image-fadein');
+        const canvas = element.previousSibling;
+        if (element.classList.contains('blurhashed') && canvas?.tagName === 'CANVAS') {
+            canvas.classList.add('lazy-hidden');
+        }
+        element.parentElement?.querySelector('.cardPadder')?.classList.add('lazy-hidden-children');
     }
 
-    // The native observer can remain stuck on the hidden source row after its cards are moved.
-    function loadImages(container) {
+    // Moved cards get their artwork and links directly, independently of the hidden source rows.
+    function prepareCards(container) {
         container.querySelectorAll('.lazy[data-src]').forEach(loadImage);
     }
 
@@ -208,8 +225,7 @@
                 const source = section === nextUp ? 'nextup' : 'resume';
                 const restored = unique([...owned[source], ...cards(nativeItems)]);
                 for (const card of restored) {
-                    card.classList.remove(CARD_CLASS);
-                    card.removeAttribute('data-jt-home-source');
+                    unmark(card);
                 }
                 nativeItems.replaceChildren(...restored);
                 section.classList.toggle('hide', restored.length === 0);
@@ -255,8 +271,7 @@
             const key = series ? `series:${series}` : `item:${id}`;
             if (resumeIds.has(id) || (series && resumeSeries.has(series)) || nextUpKeys.has(key)) {
                 nextUpItems.appendChild(card);
-                card.classList.remove(CARD_CLASS);
-                card.removeAttribute('data-jt-home-source');
+                unmark(card);
                 continue;
             }
             nextUpKeys.add(key);
@@ -266,7 +281,7 @@
         combined.replaceChildren(
             ...resumeCards.map((card) => mark(card, 'resume')),
             ...wantedNextUp);
-        loadImages(combined);
+        prepareCards(combined);
         resume.setAttribute(MERGED, '');
         nextUp.classList.add('jt-home-nextup-source');
         nextUp.removeAttribute(MERGED);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3.2
+
+- Web home: assign moved card artwork directly and handle detail links before the source scroller can intercept clicks
+
 ## 0.6.3.1
 
 - Web home: load card artwork after merging Continue Watching and Next Up, fixing blank images in the combined row
