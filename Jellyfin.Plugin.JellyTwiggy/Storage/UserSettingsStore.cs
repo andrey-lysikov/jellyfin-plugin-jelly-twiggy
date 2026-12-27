@@ -38,6 +38,9 @@ public class UserSettings
     /// <summary>Gets or sets a value indicating whether watched items are left out of Continue Watching.</summary>
     public bool HideWatchedFromResume { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether Next Up is merged into Continue Watching on the web home page.</summary>
+    public bool MergeNextUpIntoResume { get; set; }
+
     /// <summary>Gets or sets a value indicating whether the managed collections are shown on the web home page.</summary>
     public bool ShowPickCollections { get; set; } = true;
 

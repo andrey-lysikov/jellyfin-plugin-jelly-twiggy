@@ -6,7 +6,7 @@
         { title: 'settingsSkipSection', hint: 'autoSkipHint', keys: ['AutoSkipIntro', 'AutoSkipOutro'] },
         { title: 'settingsPlayerSection', hint: 'autoPipHint', keys: ['AutoPauseOnTabSwitch', 'AutoResumeOnTabSwitch', 'AutoPipOnTabSwitch', 'LongPressSpeedUp'] },
         { title: 'settingsHandoffSection', hint: 'enableHandoffHint', keys: ['EnableHandoff'] },
-        { title: 'settingsInterfaceSection', keys: ['HideFavorites', 'HideCast', 'HideWatchedFromResume', 'CardRadius', 'UiRadius'] },
+        { title: 'settingsInterfaceSection', keys: ['HideFavorites', 'HideCast', 'HideWatchedFromResume', 'MergeNextUpIntoResume', 'CardRadius', 'UiRadius'] },
         { title: 'settingsCollectionsSection', keys: ['ShowPickCollections', 'ShowThemedCollection', 'ShowBestCollection'] },
         { title: 'settingsSyncSection', hint: 'syncHint', keys: ['SyncJellyfinSettings'] }
     ];
@@ -127,6 +127,7 @@
                 const syncTurnedOn = updated.SyncJellyfinSettings && !settings.SyncJellyfinSettings;
                 JT.settings = updated;
                 JT.applyClasses();
+                JT.refreshHome?.();
                 JT.refreshPicks?.();
                 if (syncTurnedOn) {
                     JT.syncSettingsNow?.();

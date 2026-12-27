@@ -1,4 +1,4 @@
-// Managed collections as independent home rows, directly after Next Up when it is present.
+// Managed collections as independent home rows, directly after the combined row or Next Up.
 (function (JT) {
     'use strict';
 
@@ -19,8 +19,9 @@
     }
 
     function nextUp(container) {
-        return Array.from(container.querySelectorAll(':scope > .verticalSection')).find((section) =>
-            section.querySelector('a[href*="#/nextup"], a[href*="/nextup"], a[href*="type=nextup"]')) || null;
+        return container.querySelector(':scope > [data-jt-home-merged]')
+            || Array.from(container.querySelectorAll(':scope > .verticalSection')).find((section) =>
+                section.querySelector('a[href*="#/nextup"], a[href*="/nextup"], a[href*="type=nextup"]')) || null;
     }
 
     function detailsUrl(id, serverId = window.ApiClient.serverId()) {

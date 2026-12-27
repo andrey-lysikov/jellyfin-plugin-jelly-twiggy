@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3.0
+
+- Web home: per-user option to combine Continue Watching and Next Up into one row when both are enabled, with resumable items first and no duplicate series
+- Active streams: posters keep their 2:3 proportions instead of stretching with the session card text
+
 ## 0.6.2.4
 
 - Dashboard: pick collection cards no longer repeat their name twice

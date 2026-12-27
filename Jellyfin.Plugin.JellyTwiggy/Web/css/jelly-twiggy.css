@@ -12,6 +12,13 @@
     --jt-radius: 8px;
 }
 
+/* ---- Home: combined Continue Watching / Next Up ------------------------------------------ */
+
+.verticalSection.jt-home-nextup-source,
+.jt-home-native-items {
+    display: none !important;
+}
+
 /* ---- Poster badges ---------------------------------------------------------------------- */
 /* Look follows Jellyfin-Enhanced quality tags: bright fill, light rim, drop shadow, small caps. */
 
@@ -443,12 +450,15 @@ a.jt-session:hover { border-color: rgba(255, 255, 255, 0.3); }
 
 .jt-session-poster {
     flex: 0 0 auto;
-    align-self: stretch;
+    align-self: start;
+    display: block;
     width: 5.6em;
-    height: auto;
-    min-height: 8.4em;
+    height: 8.4em;
+    min-height: 0;
+    aspect-ratio: 2 / 3;
     border-radius: 6px;
     object-fit: cover;
+    object-position: center;
     background: rgba(255, 255, 255, 0.08);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
