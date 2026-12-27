@@ -152,6 +152,45 @@
         return card;
     }
 
+    function loadImage(element) {
+        if (element.dataset.jtHomeImageLoading) {
+            return;
+        }
+        const url = element.getAttribute('data-src');
+        if (!url) {
+            return;
+        }
+
+        element.dataset.jtHomeImageLoading = 'true';
+        const image = new Image();
+        image.addEventListener('load', () => {
+            if (!element.isConnected) {
+                return;
+            }
+            if (element.tagName === 'IMG') {
+                element.src = url;
+            } else {
+                element.style.backgroundImage = `url(${JSON.stringify(url)})`;
+            }
+            element.removeAttribute('data-src');
+            element.classList.remove('lazy-hidden');
+            element.classList.add('lazy-image-fadein');
+            const canvas = element.previousSibling;
+            if (element.classList.contains('blurhashed') && canvas?.tagName === 'CANVAS') {
+                canvas.classList.add('lazy-hidden');
+            }
+            element.parentElement?.querySelector('.cardPadder')?.classList.add('lazy-hidden-children');
+            delete element.dataset.jtHomeImageLoading;
+        }, { once: true });
+        image.addEventListener('error', () => delete element.dataset.jtHomeImageLoading, { once: true });
+        image.src = url;
+    }
+
+    // The native observer can remain stuck on the hidden source row after its cards are moved.
+    function loadImages(container) {
+        container.querySelectorAll('.lazy[data-src]').forEach(loadImage);
+    }
+
     function restoreContainer(container) {
         const nextUp = nextUpSection(container);
         const owned = { resume: [], nextup: [] };
@@ -227,6 +266,7 @@
         combined.replaceChildren(
             ...resumeCards.map((card) => mark(card, 'resume')),
             ...wantedNextUp);
+        loadImages(combined);
         resume.setAttribute(MERGED, '');
         nextUp.classList.add('jt-home-nextup-source');
         nextUp.removeAttribute(MERGED);

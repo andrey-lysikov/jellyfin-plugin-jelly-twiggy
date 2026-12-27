@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3.1
+
+- Web home: load card artwork after merging Continue Watching and Next Up, fixing blank images in the combined row
+
 ## 0.6.3.0
 
 - Web home: per-user option to combine Continue Watching and Next Up into one row when both are enabled, with resumable items first and no duplicate series
