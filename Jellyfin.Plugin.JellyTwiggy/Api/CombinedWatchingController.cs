@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Jellyfin.Api.ModelBinders;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.JellyTwiggy.Storage;
@@ -12,6 +11,7 @@ using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Querying;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Jellyfin.Plugin.JellyTwiggy.Api;
@@ -57,10 +57,10 @@ public class CombinedWatchingController : ControllerBase
     public ActionResult<QueryResult<BaseItemDto>> GetItems(
         [FromQuery] Guid? userId,
         [FromQuery] int limit = 12,
-        [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] ItemFields[]? fields = null,
+        [FromQuery] ItemFields[]? fields = null,
         [FromQuery] bool enableImages = true,
         [FromQuery] int? imageTypeLimit = null,
-        [FromQuery, ModelBinder(typeof(CommaDelimitedCollectionModelBinder))] ImageType[]? enableImageTypes = null,
+        [FromQuery] ImageType[]? enableImageTypes = null,
         [FromQuery] bool enableUserData = true,
         [FromQuery] int maxDaysForNextUp = 365,
         [FromQuery] bool enableRewatching = false)
@@ -87,7 +87,7 @@ public class CombinedWatchingController : ControllerBase
         var settings = _settings.Get(user.Id);
         if (!settings.MergeNextUpIntoResume)
         {
-            return Empty();
+            return GetEmpty();
         }
 
         var effectiveLimit = Math.Clamp(limit, 1, 48);
@@ -151,7 +151,7 @@ public class CombinedWatchingController : ControllerBase
     /// <summary>Returns an empty native query result for the suppressed Next Up row.</summary>
     [HttpGet("Empty")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult<QueryResult<BaseItemDto>> Empty()
+    public ActionResult<QueryResult<BaseItemDto>> GetEmpty()
     {
         return new QueryResult<BaseItemDto>
         {
