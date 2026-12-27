@@ -45,6 +45,18 @@ provides server access:
   re-read and verify the rest of `UserData` is byte-identical.
 - **Verify via the same query the client uses** (e.g. `GET /Shows/NextUp`
   with the same cutoff/parameters) before and after the change.
+- **With an API key, green CI is not live verification.** Before releasing a
+  fix for a live API or UI bug, reproduce it with the affected user's real data
+  and exact request; on non-2xx responses read `/System/Logs`. Cover duplicates
+  and other unusual values found in production (for example repeated
+  `HomeSections.Order`).
+- **With an API key, verify the deployed version after installation.** Confirm
+  `/JellyTwiggy/Status`, repeat the API checks (HTTP status, item counts and
+  relevant `UserData`), then exercise artwork, Play, menus and detail links in
+  the web UI. If the server still runs an older version, report the fix as
+  published but unverified — never infer that the UI is fixed from CI alone.
+  Without an API key, run the build/tests and state that live verification was
+  unavailable.
 - Temporary diagnostic scripts belong in the chat temp directory, not in the
   repository.
 
@@ -52,9 +64,11 @@ provides server access:
 
 These came from debugging real user reports; they are easy to get wrong:
 
-- Jelly Twiggy does **not** build the Next Up row. It only locates the row in
-  the DOM (`Web/js/picks.js`) to place its own pick collections after it.
-  Filtering happens server-side in `GET /Shows/NextUp`.
+- The combined home row is produced by early request interception
+  (`Web/js/combined-watching.js`) and server-side DTO merging
+  (`Api/CombinedWatchingController.cs`); jellyfin-web renders the native cards.
+  Pick collections only locate home rows in the DOM (`Web/js/picks.js`).
+  Native Next Up filtering happens server-side in `GET /Shows/NextUp`.
 - The web client's **"Max days in Next Up" setting is stored only in browser
   `localStorage`** (`<userId>-maxDaysForNextUp`), not in server-side display
   preferences. Missing value means default **365 days**. Other browsers and

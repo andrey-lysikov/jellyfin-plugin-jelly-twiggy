@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.3.7
+## 0.6.3.0
 
 - Web home: native Continue Watching and Next Up combination through synchronous request interception and server-side DTO queries, with native fallbacks and Jellyfin artwork, playback buttons, menus and Safari compatibility
 - Web home: tolerate duplicate home-section order entries in Jellyfin display preferences
