@@ -1,8 +1,9 @@
 # Changelog
 
-## 0.6.3.6
+## 0.6.3.7
 
 - Web home: native Continue Watching and Next Up combination through synchronous request interception and server-side DTO queries, with native fallbacks and Jellyfin artwork, playback buttons, menus and Safari compatibility
+- Web home: tolerate duplicate home-section order entries in Jellyfin display preferences
 - Active streams: posters keep their 2:3 proportions instead of stretching with the session card text
 - Fixed the undefined `JT` reference in the client translations
 

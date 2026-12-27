@@ -212,7 +212,11 @@ public class CombinedWatchingController : ControllerBase
     private bool BothSections(Guid userId)
     {
         var preferences = _displayPreferences.GetDisplayPreferences(userId, "usersettings".GetMD5(), "emby");
-        var configured = preferences.HomeSections.ToDictionary(section => section.Order, section => section.Type);
+        var configured = new Dictionary<int, HomeSectionType>();
+        foreach (var section in preferences.HomeSections)
+        {
+            configured[section.Order] = section.Type;
+        }
         var resume = false;
         var nextUp = false;
         for (var index = 0; index < DefaultSections.Length; index++)
