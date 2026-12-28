@@ -32,7 +32,7 @@ def main():
         "checksum": args.checksum,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
-    plugin["versions"] = versions
+    plugin["versions"] = versions[:3]
 
     with open(args.manifest, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
